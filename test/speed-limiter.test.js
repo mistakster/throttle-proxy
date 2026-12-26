@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { describe, it } = require('node:test');
-const { sleep, startProxy, startUpstream, connectSocks5 } = require('./helpers');
+const { setTimeout: sleep } = require('node:timers/promises');
+const { startProxy, startUpstream, connectSocks5 } = require('./helpers');
 
 const sendBulk = socket => socket.end(Buffer.alloc(10e6));
 

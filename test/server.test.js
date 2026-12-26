@@ -1,7 +1,8 @@
 const assert = require('node:assert/strict');
 const net = require('node:net');
 const { describe, it } = require('node:test');
-const { sleep, startProxy, startUpstream, connectSocks5, sendHello, socksAddress, portBytes } = require('./helpers');
+const { setTimeout: sleep } = require('node:timers/promises');
+const { startProxy, startUpstream, connectSocks5, sendHello, socksAddress, portBytes } = require('./helpers');
 
 const countConnections = server => new Promise(resolve => server.getConnections((_, count) => resolve(count)));
 

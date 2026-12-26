@@ -2,7 +2,8 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const path = require('node:path');
 const { describe, it } = require('node:test');
-const { packageRoot, once } = require('./helpers');
+const { once } = require('node:events');
+const { packageRoot } = require('./helpers');
 
 const startPacServer = require(path.join(packageRoot, 'lib/pac-server'));
 

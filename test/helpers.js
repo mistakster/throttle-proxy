@@ -1,5 +1,6 @@
 const net = require('node:net');
 const path = require('node:path');
+const { once } = require('node:events');
 
 const packageRoot = path.join(__dirname, '..');
 const createProxy = require(packageRoot);
@@ -8,10 +9,6 @@ const listen = (server, host = '127.0.0.1') => new Promise((resolve, reject) => 
   server.once('error', reject);
   server.listen(0, host, () => resolve(server.address().port));
 });
-
-const once = (emitter, event) => new Promise(resolve => emitter.once(event, resolve));
-
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function startProxy(t, options) {
   const server = createProxy({ port: 0, incomingSpeed: 1e8, outgoingSpeed: 1e8, ...options });
@@ -115,6 +112,6 @@ async function connectSocks5(t, proxyPort, upstreamPort, target = socksAddress.i
 }
 
 module.exports = {
-  packageRoot, createProxy, listen, once, sleep, startProxy, startUpstream,
+  packageRoot, createProxy, listen, startProxy, startUpstream,
   openClient, connectSocks5, readText, sendHello, socksAddress, portBytes
 };

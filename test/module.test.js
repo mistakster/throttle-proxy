@@ -2,9 +2,9 @@ const assert = require('node:assert/strict');
 const net = require('node:net');
 const { spawnSync } = require('node:child_process');
 const { describe, it } = require('node:test');
-const {
-  packageRoot, createProxy, once, listen, sleep, startProxy, startUpstream, connectSocks5
-} = require('./helpers');
+const { once } = require('node:events');
+const { setTimeout: sleep } = require('node:timers/promises');
+const { packageRoot, createProxy, listen, startProxy, startUpstream, connectSocks5 } = require('./helpers');
 
 describe('Module', () => {
   it('should start without speed options', async t => {

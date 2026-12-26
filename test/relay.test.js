@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { describe, it } = require('node:test');
-const { sleep, startProxy, startUpstream, connectSocks5, readText } = require('./helpers');
+const { setTimeout: sleep } = require('node:timers/promises');
+const { startProxy, startUpstream, connectSocks5, readText } = require('./helpers');
 
 describe('Closing', () => {
   it('should deliver a whole upload when the client closes right after it', async t => {

@@ -1,8 +1,9 @@
 const assert = require('node:assert/strict');
 const net = require('node:net');
 const { describe, it } = require('node:test');
+const { setTimeout: sleep } = require('node:timers/promises');
 const {
-  listen, sleep, startProxy, startUpstream, openClient, connectSocks5, readText, sendHello, socksAddress, portBytes
+  listen, startProxy, startUpstream, openClient, connectSocks5, readText, sendHello, socksAddress, portBytes
 } = require('./helpers');
 
 describe('SOCKS5', () => {
