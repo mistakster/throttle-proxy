@@ -49,6 +49,7 @@ Run `throttle-proxy --help` to see the following overview of the options:
         --outgoing-speed <n>  max outgoing speed (Bps) (default: 100000)
     -d, --delay <n>           delay response by time in ms (default: 0)
         --pac-port <n>        PAC-server port number (default: 3128)
+    -v, --verbose             cause throttle-proxy to be verbose
     -V, --version             output the version number
     -h, --help                output usage information
 
@@ -77,6 +78,13 @@ proxy({
 ```
 
 ## History
+
+### 2.3.2
+
+- Fixed dropped connections when used as a module without speed options
+- Fixed the process not exiting after the server is closed
+- Fixed the server ignoring `SIGINT` and `SIGTERM` in Docker
+- Moved the Docker image to Node 26 and an unprivileged user
 
 ### 2.3.0
 
