@@ -106,6 +106,7 @@ const server = proxy({
 - Added `--latency` to add round trip time
 - Small messages don't wait behind large transfers on established connections
 - Data is sent in pieces of up to 1448 bytes, which fit a network packet
+- Fixed data arriving in bursts on Linux (Nagle's algorithm is turned off)
 
 ### 3.0.0
 

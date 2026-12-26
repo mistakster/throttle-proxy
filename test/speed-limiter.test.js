@@ -1,7 +1,10 @@
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const { describe, it } = require('node:test');
 const { setTimeout: sleep } = require('node:timers/promises');
-const { startProxy, startUpstream, connectSocks5 } = require('./helpers');
+const { packageRoot, startProxy, startUpstream, connectSocks5 } = require('./helpers');
+
+const SpeedLimiter = require(path.join(packageRoot, 'lib/proxy/speed-limiter'));
 
 const sendBulk = socket => socket.end(Buffer.alloc(10e6));
 
@@ -116,16 +119,17 @@ describe('Small messages', () => {
     assert.ok(downloaded - before > 80000, `${downloaded - before} bytes in 2 s`);
   });
 
+  // the sizes which a client reads depend on the system, so look at what the limiter passes on
   it('should be sent in pieces which fit a packet', async t => {
-    const server = await startProxy(t, { incomingSpeed: 100000 });
-    const bulkPort = await startUpstream(t, sendBulk);
-    const client = await connectSocks5(t, server.address().port, bulkPort);
+    const throttle = new SpeedLimiter(100000).createThrottle();
     const sizes = [];
 
-    client.socket.on('data', data => sizes.push(data.length));
-    await sleep(500);
+    t.after(() => throttle.destroy());
+    throttle.on('data', data => sizes.push(data.length));
+    throttle.write(Buffer.alloc(5000));
+    await sleep(100);
 
-    assert.equal(Math.max(...sizes), 1448);
+    assert.deepEqual(sizes, [1448, 1448, 1448, 656]);
   });
 });
 
