@@ -23,10 +23,13 @@ async function start(t, ...args) {
   let log = '';
 
   t.after(() => child.kill('SIGKILL'));
-  await new Promise(resolve => child.stderr.on('data', data => {
-    log += data;
-    if (/ready/.test(log) && (args.includes('0') || /pac ready/.test(log))) resolve();
-  }));
+  await new Promise((resolve, reject) => {
+    child.once('exit', code => reject(new Error(`exited with ${code}: ${log}`)));
+    child.stderr.on('data', data => {
+      log += data;
+      if (/ready/.test(log) && (args.includes('0') || /pac ready/.test(log))) resolve();
+    });
+  });
 
   return child;
 }

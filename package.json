@@ -24,7 +24,7 @@
   "license": "MIT",
   "readmeFilename": "README.md",
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test --test-timeout=30000 test/*.test.js"
   },
   "engines": {
     "node": ">=22"

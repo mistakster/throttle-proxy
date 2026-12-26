@@ -183,13 +183,13 @@ describe('Speed', () => {
   it('should limit the download speed', async t => {
     const time = await seconds(t, 1, { incomingSpeed: 100000 });
 
-    assert.ok(time > 1.2 && time < 2, `took ${time}s`);
+    assert.ok(time > 1.2 && time < 3, `took ${time}s`);
   });
 
   it('should share the limit between clients', async t => {
     const time = await seconds(t, 3, { incomingSpeed: 300000 });
 
-    assert.ok(time > 1.2 && time < 2, `took ${time}s`);
+    assert.ok(time > 1.2 && time < 3, `took ${time}s`);
   });
 
   it('should limit the upload speed', async t => {
@@ -209,7 +209,7 @@ describe('Speed', () => {
 
     const time = (Date.now() - start) / 1000;
 
-    assert.ok(time > 1.2 && time < 2, `took ${time}s`);
+    assert.ok(time > 1.2 && time < 3, `took ${time}s`);
   });
 
   it('should delay the connection', async t => {

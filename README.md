@@ -96,7 +96,10 @@ const server = proxy({
 - Fixed dropped requests which arrive in several packets or together with data
 - Fixed connections left open after one side was reset
 - A client can stop sending and still receive the answer
-- Added SOCKS4a
+- Invalid option values are reported instead of being replaced with defaults
+- Extra command line arguments are rejected
+- Small messages no longer wait for long pieces of other downloads
+- Connections which never send a request are closed after 30 seconds, and silent half-closed ones after 5 minutes
 
 ### 2.3.2
 
