@@ -53,7 +53,7 @@ describe('Command line', () => {
     const { stdout, status } = runCli('--help');
 
     assert.equal(status, 0);
-    for (const option of ['--port', '--incoming-speed', '--outgoing-speed', '--delay', '--pac-port', '--host', '--verbose']) {
+    for (const option of ['--port', '--incoming-speed', '--outgoing-speed', '--delay', '--latency', '--pac-port', '--host', '--verbose']) {
       assert.ok(stdout.includes(option), option);
     }
   });
@@ -105,7 +105,7 @@ describe('Command line errors', () => {
     assert.match(stderr, /--nope/);
   });
 
-  for (const args of [['-s', '50k'], ['-s=5000'], ['--outgoing-speed', '0'], ['-d', 'abc'], ['-p', '99999'], ['-d', '2147483648']]) {
+  for (const args of [['-s', '50k'], ['-s=5000'], ['--outgoing-speed', '0'], ['-d', 'abc'], ['-p', '99999'], ['-d', '2147483648'], ['--latency', 'abc']]) {
     it(`should reject ${args.join(' ')}`, () => {
       const { status, stderr } = runCli(...args);
 

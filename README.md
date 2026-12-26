@@ -54,6 +54,7 @@ Run `throttle-proxy --help` to see the following overview of the options:
     -s, --incoming-speed <n>    max incoming (download) speed, bytes/s (default: 100000)
         --outgoing-speed <n>    max outgoing (upload) speed, bytes/s (default: 100000)
     -d, --delay <n>             delay before connecting (ms) (default: 0)
+        --latency <n>           round trip time to add (ms) (default: 0)
         --pac-port <n>          PAC server port, 0 turns it off (default: 3128)
         --host <address>        address to listen on (default: 127.0.0.1)
     -v, --verbose               print what the proxy does
@@ -69,6 +70,16 @@ You can run proxy using Docker image
 
 Use `-p 1080:1080 -p 3128:3128` to reach it from other devices, on a network you trust.
 
+## Slow connections and distant servers
+
+`--latency 300` adds 300 ms to the round trip time, as `ping` would show it: 150 ms in each
+direction. Every request and response is late by that much, and the speed stays the same.
+
+`--delay` is different: it postpones the start of each connection, once.
+
+The speed limit is shared by all connections. Small messages don't wait behind large
+downloads.
+
 ## Advanced usage
 
 The proxy can be used as a regular Node.js module. It starts the SOCKS proxy
@@ -82,12 +93,19 @@ const server = proxy({
   port: 1080,
   incomingSpeed: 100000,
   outgoingSpeed: 100000,
-  delay: 0
+  delay: 0,
+  latency: 0
 });
 
 ```
 
 ## History
+
+### 3.1.0
+
+- Added `--latency` to add round trip time
+- Small messages don't wait behind large transfers on established connections
+- Data is sent in pieces of up to 1448 bytes, which fit a network packet
 
 ### 3.0.0
 

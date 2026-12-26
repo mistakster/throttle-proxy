@@ -55,6 +55,80 @@ describe('Speed', () => {
   });
 });
 
+describe('Small messages', () => {
+  async function openChat(t, server, echoPort) {
+    const client = await connectSocks5(t, server.address().port, echoPort);
+
+    return async size => {
+      client.socket.write(Buffer.alloc(size));
+      await client.read(size);
+    };
+  }
+
+  it('should not wait behind downloads on an established connection', async t => {
+    const server = await startProxy(t, { incomingSpeed: 100000 });
+    const bulkPort = await startUpstream(t, sendBulk);
+    const echoPort = await startUpstream(t, socket => socket.pipe(socket));
+    const exchange = await openChat(t, server, echoPort);
+
+    await exchange(100);
+    for (let i = 0; i < 10; i += 1) {
+      (await connectSocks5(t, server.address().port, bulkPort)).socket.resume();
+    }
+    await sleep(300);
+
+    const waits = [];
+
+    for (let i = 0; i < 9; i += 1) {
+      const start = Date.now();
+
+      await exchange(100);
+      waits.push(Date.now() - start);
+      await sleep(73);
+    }
+
+    waits.sort((a, b) => a - b);
+    assert.ok(waits[4] < 60, `waited ${waits.join(', ')} ms`);
+  });
+
+  it('should leave downloads at least half of the speed', async t => {
+    const server = await startProxy(t, { incomingSpeed: 100000 });
+    const bulkPort = await startUpstream(t, sendBulk);
+    const echoPort = await startUpstream(t, socket => socket.pipe(socket));
+    let done = false;
+    let downloaded = 0;
+
+    t.after(() => { done = true; });
+    for (let i = 0; i < 40; i += 1) {
+      const exchange = await openChat(t, server, echoPort);
+
+      (async () => {
+        while (!done) await exchange(1000);
+      })();
+    }
+
+    (await connectSocks5(t, server.address().port, bulkPort)).socket.on('data', data => { downloaded += data.length; });
+    await sleep(500);
+
+    const before = downloaded;
+
+    await sleep(2000);
+    assert.ok(downloaded - before > 80000, `${downloaded - before} bytes in 2 s`);
+  });
+
+  it('should be sent in pieces which fit a packet', async t => {
+    const server = await startProxy(t, { incomingSpeed: 100000 });
+    const bulkPort = await startUpstream(t, sendBulk);
+    const client = await connectSocks5(t, server.address().port, bulkPort);
+    const sizes = [];
+
+    client.socket.on('data', data => sizes.push(data.length));
+    await sleep(500);
+
+    assert.equal(Math.max(...sizes), 1448);
+  });
+});
+
 describe('Sharing the limit', () => {
   it('should not spend the speed limit on aborted transfers', async t => {
     const server = await startProxy(t, { incomingSpeed: 100000 });
