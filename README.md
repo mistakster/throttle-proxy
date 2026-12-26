@@ -79,6 +79,12 @@ proxy({
 
 ## History
 
+### 2.3.2
+
+- Fixed dropped connections when used as a module without speed options
+- Fixed the process not exiting after the server is closed
+- Fixed the server ignoring `SIGINT` and `SIGTERM` in Docker
+
 ### 2.3.0
 
 > 2018-10-05
