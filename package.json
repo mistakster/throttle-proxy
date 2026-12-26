@@ -1,8 +1,8 @@
 {
   "name": "throttle-proxy",
   "version": "2.3.2",
-  "description": "Throttle HTTP/HTTPS/SOCKS proxy server",
-  "main": "lib/proxy.js",
+  "description": "Bandwidth-throttling SOCKS proxy server",
+  "main": "lib/index.js",
   "bin": {
     "throttle-proxy": "./bin/throttle-proxy"
   },
@@ -20,16 +20,17 @@
     "socks",
     "https"
   ],
-  "dependencies": {
-    "commander": "^2.15.1",
-    "debug": "2",
-    "socks-handler": "^0.2.1",
-    "stream-parser": "^0.3.1"
-  },
   "author": "Vladimir Kuznetsov <mistakster@gmail.com>",
   "license": "MIT",
   "readmeFilename": "README.md",
   "scripts": {
-    "test": "node --test test/*.test.js"
-  }
+    "test": "node --test --test-timeout=30000 test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "lib",
+    "bin"
+  ]
 }
