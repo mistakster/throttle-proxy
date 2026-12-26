@@ -1,8 +1,8 @@
 {
   "name": "throttle-proxy",
   "version": "2.3.2",
-  "description": "Throttle HTTP/HTTPS/SOCKS proxy server",
-  "main": "lib/proxy.js",
+  "description": "Bandwidth-throttling SOCKS proxy server",
+  "main": "lib/index.js",
   "bin": {
     "throttle-proxy": "./bin/throttle-proxy"
   },

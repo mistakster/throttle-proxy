@@ -1,7 +1,7 @@
 FROM node:26-alpine
 
 LABEL version="3.0.0"
-LABEL description="Throttle HTTP/HTTPS/SOCKS proxy server"
+LABEL description="Bandwidth-throttling SOCKS proxy server"
 LABEL maintainer="mistakster@gmail.com"
 
 RUN npm install -g --no-audit --no-fund throttle-proxy@3.0.0 \

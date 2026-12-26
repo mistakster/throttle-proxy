@@ -1,9 +1,8 @@
 const net = require('node:net');
 const path = require('node:path');
 
-// TP_ROOT points the tests at another version of the package, to compare behavior
-const root = process.env.TP_ROOT || path.join(__dirname, '..');
-const proxy = require(path.join(root, 'lib/proxy'));
+const packageRoot = path.join(__dirname, '..');
+const createProxy = require(packageRoot);
 
 const listen = (server, host = '127.0.0.1') => new Promise((resolve, reject) => {
   server.once('error', reject);
@@ -12,8 +11,10 @@ const listen = (server, host = '127.0.0.1') => new Promise((resolve, reject) => 
 
 const once = (emitter, event) => new Promise(resolve => emitter.once(event, resolve));
 
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
 async function startProxy(t, options) {
-  const server = proxy({ port: 0, incomingSpeed: 1e8, outgoingSpeed: 1e8, ...options });
+  const server = createProxy({ port: 0, incomingSpeed: 1e8, outgoingSpeed: 1e8, ...options });
   const sockets = new Set();
 
   server.on('connection', socket => sockets.add(socket));
@@ -26,7 +27,11 @@ async function startProxy(t, options) {
   return server;
 }
 
-async function startOrigin(t, onConnection, host) {
+/**
+ * The server which clients reach through the proxy
+ * @return {Promise<Number>} its port
+ */
+async function startUpstream(t, onConnection, host) {
   const sockets = new Set();
   const server = net.createServer({ allowHalfOpen: true }, socket => {
     sockets.add(socket);
@@ -45,7 +50,7 @@ async function startOrigin(t, onConnection, host) {
 /**
  * A minimal SOCKS client
  */
-async function client(t, proxyPort) {
+async function openClient(t, proxyPort) {
   const socket = net.connect(proxyPort, '127.0.0.1');
   let buffer = Buffer.alloc(0);
   let ended = false;
@@ -85,23 +90,31 @@ async function client(t, proxyPort) {
   };
 }
 
-const port16 = port => [port >> 8, port & 255];
+const readText = async client => (await client.readAll()).toString();
 
-const address = {
+const sendHello = socket => socket.end('hello');
+
+const portBytes = port => [port >> 8, port & 255];
+
+// the address type byte followed by the address, as in a SOCKS5 request
+const socksAddress = {
   ipv4: host => [1, ...host.split('.').map(Number)],
   domain: host => [3, host.length, ...Buffer.from(host)],
   ipv6Loopback: () => [4, ...Array(15).fill(0), 1]
 };
 
-async function connect5(t, proxyPort, port, target = address.ipv4('127.0.0.1')) {
-  const c = await client(t, proxyPort);
+async function connectSocks5(t, proxyPort, upstreamPort, target = socksAddress.ipv4('127.0.0.1')) {
+  const client = await openClient(t, proxyPort);
 
-  c.send([5, 1, 0]);
-  await c.read(2);
-  c.send([5, 1, 0, ...target, ...port16(port)]);
-  c.reply = [...await c.read(10)];
+  client.send([5, 1, 0]);
+  await client.read(2);
+  client.send([5, 1, 0, ...target, ...portBytes(upstreamPort)]);
+  client.reply = [...await client.read(10)];
 
-  return c;
+  return client;
 }
 
-module.exports = { root, proxy, listen, once, startProxy, startOrigin, client, connect5, address, port16 };
+module.exports = {
+  packageRoot, createProxy, listen, once, sleep, startProxy, startUpstream,
+  openClient, connectSocks5, readText, sendHello, socksAddress, portBytes
+};

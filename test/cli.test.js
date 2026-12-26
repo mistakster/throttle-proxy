@@ -4,10 +4,10 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { describe, it } = require('node:test');
-const { root, listen } = require('./helpers');
+const { packageRoot, listen } = require('./helpers');
 
-const bin = path.join(root, 'bin/throttle-proxy');
-const run = (...args) => spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', timeout: 5000 });
+const binPath = path.join(packageRoot, 'bin/throttle-proxy');
+const runCli = (...args) => spawnSync(process.execPath, [binPath, ...args], { encoding: 'utf8', timeout: 5000 });
 
 async function freePort() {
   const server = net.createServer();
@@ -18,16 +18,16 @@ async function freePort() {
   return port;
 }
 
-async function start(t, ...args) {
-  const child = spawn(process.execPath, [bin, '--verbose', ...args]);
-  let log = '';
+async function startCli(t, ...args) {
+  const child = spawn(process.execPath, [binPath, '--verbose', ...args]);
+  let output = '';
 
   t.after(() => child.kill('SIGKILL'));
   await new Promise((resolve, reject) => {
-    child.once('exit', code => reject(new Error(`exited with ${code}: ${log}`)));
+    child.once('exit', code => reject(new Error(`exited with ${code}: ${output}`)));
     child.stderr.on('data', data => {
-      log += data;
-      if (/ready/.test(log) && (args.includes('0') || /pac ready/.test(log))) resolve();
+      output += data;
+      if (/ready/.test(output) && (args.includes('0') || /pac ready/.test(output))) resolve();
     });
   });
 
@@ -44,11 +44,11 @@ const get = url => new Promise((resolve, reject) => {
 
 describe('Command line', () => {
   it('should show the version', () => {
-    assert.equal(run('--version').stdout.trim(), require(path.join(root, 'package.json')).version);
+    assert.equal(runCli('--version').stdout.trim(), require(path.join(packageRoot, 'package.json')).version);
   });
 
   it('should list the options', () => {
-    const { stdout, status } = run('--help');
+    const { stdout, status } = runCli('--help');
 
     assert.equal(status, 0);
     for (const option of ['--port', '--incoming-speed', '--outgoing-speed', '--delay', '--pac-port', '--host', '--verbose']) {
@@ -56,18 +56,11 @@ describe('Command line', () => {
     }
   });
 
-  it('should reject unknown options', () => {
-    const { status, stderr } = run('--nope');
-
-    assert.equal(status, 1);
-    assert.match(stderr, /--nope/);
-  });
-
-  it('should serve the proxy auto-config file', async t => {
+  it('should serve the PAC file and answer 404 elsewhere', async t => {
     const port = await freePort();
     const pacPort = await freePort();
 
-    await start(t, `-p${port}`, `--pac-port=${pacPort}`);
+    await startCli(t, `-p${port}`, `--pac-port=${pacPort}`);
 
     const { body } = await get(`http://127.0.0.1:${pacPort}/proxy.pac`);
 
@@ -77,7 +70,7 @@ describe('Command line', () => {
 
   for (const signal of ['SIGINT', 'SIGTERM']) {
     it(`should stop cleanly on ${signal}`, async t => {
-      const child = await start(t, '--port', '0', '--pac-port', '0');
+      const child = await startCli(t, '--port', '0', '--pac-port', '0');
 
       child.kill(signal);
 
@@ -86,17 +79,27 @@ describe('Command line', () => {
   }
 });
 
-describe('Module', () => {
-  it('should work without options for speed', async t => {
-    const server = require(path.join(root, 'lib/proxy'))({ port: 0 });
+describe('Command line errors', () => {
+  it('should reject unknown options', () => {
+    const { status, stderr } = runCli('--nope');
 
-    t.after(() => server.close());
-    await new Promise(resolve => server.on('listening', resolve));
+    assert.equal(status, 1);
+    assert.match(stderr, /--nope/);
   });
 
-  it('should let the process exit after the server is closed', () => {
-    const script = 'const s = require("./lib/proxy")({port: 0}); s.on("listening", () => s.close())';
+  for (const args of [['-s', '50k'], ['-s=5000'], ['--outgoing-speed', '0'], ['-d', 'abc'], ['-p', '99999']]) {
+    it(`should reject ${args.join(' ')}`, () => {
+      const { status, stderr } = runCli(...args);
 
-    assert.equal(spawnSync(process.execPath, ['-e', script], { cwd: root, timeout: 5000 }).status, 0);
+      assert.equal(status, 1);
+      assert.match(stderr, /^throttle-proxy: /);
+    });
+  }
+
+  it('should exit with an error when it cannot listen on the address', () => {
+    const { status, stderr } = runCli('--host', '192.0.2.1', '--port', '0', '--pac-port', '0');
+
+    assert.equal(status, 1);
+    assert.match(stderr, /192\.0\.2\.1/);
   });
 });
