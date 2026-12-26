@@ -84,6 +84,7 @@ proxy({
 - Fixed dropped connections when used as a module without speed options
 - Fixed the process not exiting after the server is closed
 - Fixed the server ignoring `SIGINT` and `SIGTERM` in Docker
+- Moved the Docker image to Node 26 and an unprivileged user
 
 ### 2.3.0
 
