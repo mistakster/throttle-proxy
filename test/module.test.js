@@ -21,6 +21,29 @@ describe('Module', () => {
   });
 });
 
+describe('Module errors', () => {
+  const run = script => spawnSync(process.execPath, ['-e', script], {
+    cwd: packageRoot,
+    encoding: 'utf8',
+    timeout: 5000
+  });
+  const unavailable = 'require(".")({host: "192.0.2.1", port: 0})';
+
+  it('should not fail silently when nobody listens for errors', () => {
+    const { status, stderr } = run(unavailable);
+
+    assert.equal(status, 1);
+    assert.match(stderr, /EADDRNOTAVAIL/);
+  });
+
+  it('should leave the error to the listener of the user', () => {
+    const { status, stdout } = run(`${unavailable}.once("error", err => console.log(err.code))`);
+
+    assert.equal(status, 0);
+    assert.equal(stdout, 'EADDRNOTAVAIL\n');
+  });
+});
+
 describe('Module options', () => {
   it('should accept numbers given as strings', async t => {
     const server = await startProxy(t, { incomingSpeed: '100000' });
@@ -40,6 +63,18 @@ describe('Module options', () => {
 
     assert.equal(data.length, 5e6);
     assert.ok(Date.now() - start < 2000);
+  });
+
+  it('should reject a delay which a timer cannot keep', () => {
+    for (const delay of ['soon', -1, Infinity, 2 ** 31]) {
+      assert.throws(() => createProxy({ port: 0, delay }).close(), /delay/, String(delay));
+    }
+  });
+
+  it('should treat an empty delay as none and accept a string', () => {
+    for (const delay of [null, '', '100']) {
+      createProxy({ port: 0, delay }).close();
+    }
   });
 
   it('should reject a speed which is not a positive number', () => {

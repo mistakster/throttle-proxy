@@ -99,6 +99,8 @@ const server = proxy({
 - Fixed connections left open after one side was reset
 - A client can stop sending and still receive the answer
 - Invalid option values are reported instead of being replaced with defaults
+- The module throws if it cannot listen and there's no `error` listener
+- The PAC file has the real port when `--port 0` is used
 - Extra command line arguments are rejected
 - Removed the unused Windows script from `bin`
 - Renamed internal modules; only `require('throttle-proxy')` is supported

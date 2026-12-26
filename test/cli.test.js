@@ -4,7 +4,7 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { describe, it } = require('node:test');
-const { packageRoot, listen } = require('./helpers');
+const { packageRoot, listen, openClient } = require('./helpers');
 
 const binPath = path.join(packageRoot, 'bin/throttle-proxy');
 const runCli = (...args) => spawnSync(process.execPath, [binPath, ...args], { encoding: 'utf8', timeout: 5000 });
@@ -22,12 +22,14 @@ async function startCli(t, ...args) {
   const child = spawn(process.execPath, [binPath, '--verbose', ...args]);
   let output = '';
 
+  const withoutPacServer = args.join(' ').includes('--pac-port 0');
+
   t.after(() => child.kill('SIGKILL'));
   await new Promise((resolve, reject) => {
     child.once('exit', code => reject(new Error(`exited with ${code}: ${output}`)));
     child.stderr.on('data', data => {
       output += data;
-      if (/ready/.test(output) && (args.includes('0') || /pac ready/.test(output))) resolve();
+      if (/server ready/.test(output) && (withoutPacServer || /pac ready/.test(output))) resolve();
     });
   });
 
@@ -68,6 +70,22 @@ describe('Command line', () => {
     assert.equal((await get(`http://127.0.0.1:${pacPort}/other`)).status, 404);
   });
 
+  it('should put the assigned port into the PAC file with --port 0', async t => {
+    const pacPort = await freePort();
+
+    await startCli(t, '--port', '0', `--pac-port=${pacPort}`);
+
+    const { body } = await get(`http://127.0.0.1:${pacPort}/proxy.pac`);
+    const port = Number(body.match(/SOCKS 127\.0\.0\.1:(\d+)/)[1]);
+
+    assert.notEqual(port, 0);
+
+    const client = await openClient(t, port);
+
+    client.send([5, 1, 0]);
+    assert.deepEqual([...await client.read(2)], [5, 0]);
+  });
+
   for (const signal of ['SIGINT', 'SIGTERM']) {
     it(`should stop cleanly on ${signal}`, async t => {
       const child = await startCli(t, '--port', '0', '--pac-port', '0');
@@ -87,7 +105,7 @@ describe('Command line errors', () => {
     assert.match(stderr, /--nope/);
   });
 
-  for (const args of [['-s', '50k'], ['-s=5000'], ['--outgoing-speed', '0'], ['-d', 'abc'], ['-p', '99999']]) {
+  for (const args of [['-s', '50k'], ['-s=5000'], ['--outgoing-speed', '0'], ['-d', 'abc'], ['-p', '99999'], ['-d', '2147483648']]) {
     it(`should reject ${args.join(' ')}`, () => {
       const { status, stderr } = runCli(...args);
 
