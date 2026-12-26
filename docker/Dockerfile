@@ -1,14 +1,15 @@
 FROM node:26-alpine
 
-LABEL version="2.3.2"
+LABEL version="3.0.0"
 LABEL description="Throttle HTTP/HTTPS/SOCKS proxy server"
 LABEL maintainer="mistakster@gmail.com"
 
-RUN npm install -g --no-audit --no-fund throttle-proxy@2.3.2 \
+RUN npm install -g --no-audit --no-fund throttle-proxy@3.0.0 \
   && npm cache clean --force
 
 USER node
 
 EXPOSE 1080 3128
 
-ENTRYPOINT ["throttle-proxy"]
+# inside a container the proxy must accept connections from outside of it
+ENTRYPOINT ["throttle-proxy", "--host", "0.0.0.0"]

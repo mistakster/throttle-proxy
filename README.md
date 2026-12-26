@@ -4,7 +4,8 @@ Sometimes you need to reduce network bandwidth in development environment.
 The simplest way to do this is setup a proxy server and route all network
 traffic to it.
 
-Throttle proxy v2 deals with all kind of traffic without issues. 
+Throttle proxy is a SOCKS proxy, so it handles all kinds of TCP traffic.
+It has no runtime dependencies and requires Node.js 22 or later.
 
 ## Installation and Usage
 
@@ -21,6 +22,10 @@ See an example of macOS preference panel below. Actually, there are
 similar settings in Windows and Linux as well. 
 
 ![macOS network preferences](images/macos-network-prefs.png)
+
+**The proxy accepts connections only from your own machine.** To use it from a
+phone or another computer, start it with `throttle-proxy --host 0.0.0.0`. It has
+no password, so do that only on a network you trust.
 
 The proxy supports “Automatic Proxy Configuration”. It’s the only way to
 set up SOCKS proxy on iOS.
@@ -44,22 +49,24 @@ Run `throttle-proxy --help` to see the following overview of the options:
 
   Options:
 
-    -p, --port <n>            incoming port number (default: 1080)
-    -s, --incoming-speed <n>  max incoming speed (Bps) (default: 100000)
-        --outgoing-speed <n>  max outgoing speed (Bps) (default: 100000)
-    -d, --delay <n>           delay response by time in ms (default: 0)
-        --pac-port <n>        PAC-server port number (default: 3128)
-    -v, --verbose             cause throttle-proxy to be verbose
-    -V, --version             output the version number
-    -h, --help                output usage information
-
+    -p, --port <n>              incoming port number (default: 1080)
+    -s, --incoming-speed <n>    max incoming speed (Bps) (default: 100000)
+        --outgoing-speed <n>    max outgoing speed (Bps) (default: 100000)
+    -d, --delay <n>             delay before connecting (ms) (default: 0)
+        --pac-port <n>          PAC-server port number, 0 turns it off (default: 3128)
+        --host <address>        address to listen on (default: 127.0.0.1)
+    -v, --verbose               cause throttle-proxy to be verbose
+    -V, --version               output the version number
+    -h, --help                  output usage information
 ```
 
 ## Docker
 
 You can run proxy using Docker image
 
-    docker run -d -p 1080:1080 -p 3128:3128 mistakster/throttle-proxy
+    docker run -d -p 127.0.0.1:1080:1080 mistakster/throttle-proxy
+
+Use `-p 1080:1080 -p 3128:3128` to reach it from other devices, on a network you trust.
 
 ## Advanced usage
 
@@ -68,7 +75,8 @@ Proxy server can be used as a regular Node.js module:
 ```javascript
 const proxy = require('throttle-proxy');
 
-proxy({
+const server = proxy({
+  host: '127.0.0.1',
   port: 1080,
   incomingSpeed: 100000,
   outgoingSpeed: 100000,
@@ -78,6 +86,17 @@ proxy({
 ```
 
 ## History
+
+### 3.0.0
+
+- *[breaking]* The proxy and the auto-config server listen on `127.0.0.1` by default; use `--host` to change it
+- *[breaking]* Node.js 22 or later is required
+- *[breaking]* The Docker image passes `--host 0.0.0.0`
+- Removed all runtime dependencies
+- Fixed dropped requests which arrive in several packets or together with data
+- Fixed connections left open after one side was reset
+- A client can stop sending and still receive the answer
+- Added SOCKS4a
 
 ### 2.3.2
 
