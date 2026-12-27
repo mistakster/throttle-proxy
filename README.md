@@ -72,10 +72,20 @@ Use `-p 1080:1080 -p 3128:3128` to reach it from other devices, on a network you
 
 ## Slow connections and distant servers
 
-`--latency 300` adds 300 ms to the round trip time, as `ping` would show it: 150 ms in each
-direction. Every request and response is late by that much, and the speed stays the same.
+`--latency` acts like a distant server: every trip there and back takes that much longer. `--delay`
+makes you wait once, when a connection opens. The speed stays the same with either.
 
-`--delay` is different: it postpones the start of each connection, once.
+Two requests over one connection, to a server which answers at once:
+
+```
+                0              300            600            900 ms
+                |              |              |              |
+--delay 300     [--- wait ----]
+                               ^ answers 1 and 2
+
+--latency 300   [-- connect --][- request 1 -][- request 2 -]
+                                              ^ answer 1     ^ answer 2
+```
 
 The speed limit is shared by all connections. Small messages don't wait behind large
 downloads.
