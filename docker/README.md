@@ -13,6 +13,7 @@ Add them after the image name.
     -s, --incoming-speed <n>  max incoming (download) speed, bytes/s (default: 100000)
         --outgoing-speed <n>  max outgoing (upload) speed, bytes/s (default: 100000)
     -d, --delay <n>           delay before connecting, ms (default: 0)
+        --latency <n>         round trip time to add, ms (default: 0)
     -v, --verbose             print what the proxy does
     -h, --help                show all options
 

@@ -43,6 +43,25 @@ describe('Clients which give up', () => {
   }
 });
 
+// with Nagle's algorithm, pieces wait for an acknowledgement and then arrive in bunches
+describe('Pacing', () => {
+  it('should send at once to the client and to the upstream', async t => {
+    const server = await startProxy(t);
+    const upstreamPort = await startUpstream(t, sendHello);
+    const sockets = new Set();
+    const setNoDelay = net.Socket.prototype.setNoDelay;
+
+    t.mock.method(net.Socket.prototype, 'setNoDelay', function record(...args) {
+      sockets.add(this);
+
+      return setNoDelay.apply(this, args);
+    });
+    await connectSocks5(t, server.address().port, upstreamPort);
+
+    assert.equal(sockets.size, 2);
+  });
+});
+
 describe('Delay', () => {
   it('should wait for the configured delay before connecting', async t => {
     const server = await startProxy(t, { delay: 400 });

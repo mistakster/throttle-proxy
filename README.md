@@ -54,6 +54,7 @@ Run `throttle-proxy --help` to see the following overview of the options:
     -s, --incoming-speed <n>    max incoming (download) speed, bytes/s (default: 100000)
         --outgoing-speed <n>    max outgoing (upload) speed, bytes/s (default: 100000)
     -d, --delay <n>             delay before connecting (ms) (default: 0)
+        --latency <n>           round trip time to add (ms) (default: 0)
         --pac-port <n>          PAC server port, 0 turns it off (default: 3128)
         --host <address>        address to listen on (default: 127.0.0.1)
     -v, --verbose               print what the proxy does
@@ -69,6 +70,26 @@ You can run proxy using Docker image
 
 Use `-p 1080:1080 -p 3128:3128` to reach it from other devices, on a network you trust.
 
+## Slow connections and distant servers
+
+`--latency` acts like a distant server: every trip there and back takes that much longer. `--delay`
+makes you wait once, when a connection opens. The speed stays the same with either.
+
+Two requests over one connection, to a server which answers at once:
+
+```
+                0              300            600            900 ms
+                |              |              |              |
+--delay 300     [--- wait ----]
+                               ^ answers 1 and 2
+
+--latency 300   [-- connect --][- request 1 -][- request 2 -]
+                                              ^ answer 1     ^ answer 2
+```
+
+The speed limit is shared by all connections. Small messages don't wait behind large
+downloads.
+
 ## Advanced usage
 
 The proxy can be used as a regular Node.js module. It starts the SOCKS proxy
@@ -82,12 +103,20 @@ const server = proxy({
   port: 1080,
   incomingSpeed: 100000,
   outgoingSpeed: 100000,
-  delay: 0
+  delay: 0,
+  latency: 0
 });
 
 ```
 
 ## History
+
+### 3.1.0
+
+- Added `--latency` to add round trip time
+- Small messages don't wait behind large transfers on established connections
+- Data is sent in pieces of up to 1448 bytes, which fit a network packet
+- Fixed data arriving in bursts on Linux (Nagle's algorithm is turned off)
 
 ### 3.0.0
 

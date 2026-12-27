@@ -1,7 +1,10 @@
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const { describe, it } = require('node:test');
 const { setTimeout: sleep } = require('node:timers/promises');
-const { startProxy, startUpstream, connectSocks5 } = require('./helpers');
+const { packageRoot, startProxy, startUpstream, connectSocks5 } = require('./helpers');
+
+const SpeedLimiter = require(path.join(packageRoot, 'lib/proxy/speed-limiter'));
 
 const sendBulk = socket => socket.end(Buffer.alloc(10e6));
 
@@ -52,6 +55,81 @@ describe('Speed', () => {
     const seconds = (Date.now() - start) / 1000;
 
     assert.ok(seconds > 1.2 && seconds < 3, `took ${seconds}s`);
+  });
+});
+
+describe('Small messages', () => {
+  async function openChat(t, server, echoPort) {
+    const client = await connectSocks5(t, server.address().port, echoPort);
+
+    return async size => {
+      client.socket.write(Buffer.alloc(size));
+      await client.read(size);
+    };
+  }
+
+  it('should not wait behind downloads on an established connection', async t => {
+    const server = await startProxy(t, { incomingSpeed: 100000 });
+    const bulkPort = await startUpstream(t, sendBulk);
+    const echoPort = await startUpstream(t, socket => socket.pipe(socket));
+    const exchange = await openChat(t, server, echoPort);
+
+    await exchange(100);
+    for (let i = 0; i < 10; i += 1) {
+      (await connectSocks5(t, server.address().port, bulkPort)).socket.resume();
+    }
+    await sleep(300);
+
+    const waits = [];
+
+    for (let i = 0; i < 9; i += 1) {
+      const start = Date.now();
+
+      await exchange(100);
+      waits.push(Date.now() - start);
+      await sleep(73);
+    }
+
+    waits.sort((a, b) => a - b);
+    assert.ok(waits[4] < 60, `waited ${waits.join(', ')} ms`);
+  });
+
+  it('should leave downloads at least half of the speed', async t => {
+    const server = await startProxy(t, { incomingSpeed: 100000 });
+    const bulkPort = await startUpstream(t, sendBulk);
+    const echoPort = await startUpstream(t, socket => socket.pipe(socket));
+    let done = false;
+    let downloaded = 0;
+
+    t.after(() => { done = true; });
+    for (let i = 0; i < 40; i += 1) {
+      const exchange = await openChat(t, server, echoPort);
+
+      (async () => {
+        while (!done) await exchange(1000);
+      })();
+    }
+
+    (await connectSocks5(t, server.address().port, bulkPort)).socket.on('data', data => { downloaded += data.length; });
+    await sleep(500);
+
+    const before = downloaded;
+
+    await sleep(2000);
+    assert.ok(downloaded - before > 80000, `${downloaded - before} bytes in 2 s`);
+  });
+
+  // the sizes which a client reads depend on the system, so look at what the limiter passes on
+  it('should be sent in pieces which fit a packet', async t => {
+    const throttle = new SpeedLimiter(100000).createThrottle();
+    const sizes = [];
+
+    t.after(() => throttle.destroy());
+    throttle.on('data', data => sizes.push(data.length));
+    throttle.write(Buffer.alloc(5000));
+    await sleep(100);
+
+    assert.deepEqual(sizes, [1448, 1448, 1448, 656]);
   });
 });
 
